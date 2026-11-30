@@ -164,6 +164,10 @@ export function opencodeOwnProviders(inherited: NodeJS.ProcessEnv, platform: Nod
   return {};
 }
 
+/** Whether a turn may carry the computer's own provider definitions: its setting, and a turn with no account. */
+export const lendsComputerProviders = (input: { account?: unknown; freeTier?: boolean; providers?: boolean }) =>
+  input.providers === true && !input.account && !input.freeTier;
+
 /** Writes the turn's config where OpenCode finds it, for a config too large to pass in an environment variable. */
 export function writeOpencodeConfig(configDir: string, config: string): string {
   mkdirSync(path.join(configDir, "opencode"), { recursive: true, mode: 0o700 });
@@ -509,6 +513,8 @@ export interface OpencodeTurnOptions {
   /** Tests: the executable, how it starts, the system, the silence limit, and the exit grace. */
   bin?: string;
   spawn?: Spawn;
+  /** The computer lends the providers in its own OpenCode config to a turn with no account (see `lendsComputerProviders`). */
+  providers?: boolean;
   platform?: NodeJS.Platform;
   silenceMs?: number;
   exitGraceMs?: number;
@@ -614,7 +620,13 @@ export async function runOpencodeTurn(input: OpencodeTurnInput, opts: OpencodeTu
   const key = input.account?.key;
   const freeTier = Boolean(input.freeTier && !input.account);
   // The computer's own OpenCode: its own providers, written to a file a provider map can outgrow the environment.
-  const own = !input.account && !freeTier ? opencodeOwnProviders(inherited, platform) : {};
+  const own = lendsComputerProviders({
+    freeTier,
+    providers: opts.providers,
+    ...(input.account ? { account: input.account } : {}),
+  })
+    ? opencodeOwnProviders(inherited, platform)
+    : {};
   const config = opencodeConfig({
     profile: input.profile ?? "work",
     ...(input.chat ? { chat: true } : {}),
@@ -953,6 +965,7 @@ export interface OpencodeBrainContext {
   bin?: string;
   grants?: string[];
   accounts?: { accountDir(kind: "opencode", id: string): string | null };
+  providers?: boolean;
   spawn?: Spawn;
 }
 
@@ -1034,6 +1047,7 @@ export async function handleOpencodeBrainTurn(
       ...(ctx.mcp ? { mcpCommand: ctx.mcp.command, socketPath: ctx.mcp.socketPath } : {}),
       env: { ...secrets?.env, ...turnZoneEnv(req.timeZone) },
       ...(secrets ? { redact: secrets.redact } : {}),
+      ...(ctx.providers ? { providers: true } : {}),
       ...(ctx.bin ? { bin: ctx.bin } : {}),
       ...(ctx.spawn ? { spawn: ctx.spawn } : {}),
     },

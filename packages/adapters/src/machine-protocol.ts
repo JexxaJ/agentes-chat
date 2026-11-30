@@ -3264,6 +3264,11 @@ export interface RunnerTools {
   cursor?: boolean;
   /** Protocol 39: OpenCode's CLI (ADR 0132). Absent = off (older runners). */
   opencode?: boolean;
+  /**
+   * A turn on the computer's own OpenCode may use the providers in its global config. Absent = off: a provider entry
+   * names an npm package to load, so the person decides to lend it.
+   */
+  opencodeProviders?: boolean;
   /** Protocol 43: Grok Build (ADR 0142). Absent = off (older runners). */
   grok?: boolean;
   /** Protocol 44: Google's Antigravity CLI (ADR 0143). Absent = off (older runners). */
@@ -5526,6 +5531,8 @@ export function parseAccess(v: unknown): RunnerAccess | undefined {
       ...(typeof t.cursor === "boolean" ? { cursor: t.cursor } : {}),
       // Absent: a runner before OpenCode's switch, where OpenCode follows Codex.
       ...(typeof t.opencode === "boolean" ? { opencode: t.opencode } : {}),
+      // Absent: a computer that never lent its providers.
+      ...(typeof t.opencodeProviders === "boolean" ? { opencodeProviders: t.opencodeProviders } : {}),
       // Absent: a runner before Grok's switch (protocol 43), where Grok is off.
       ...(typeof t.grok === "boolean" ? { grok: t.grok } : {}),
       // Absent: a runner before the Antigravity CLI's switch (protocol 44), where it is off.

@@ -1709,6 +1709,7 @@ async function doCodexTurn(
         {
           folder,
           exec: toolOn(ctx, "opencode"),
+          providers: ctx.access?.().tools.opencodeProviders === true,
           runnerHome: codex.runnerHome,
           ...(ctx.secretsDir && !chat ? { secretsDir: ctx.secretsDir } : {}),
           ...(codex.mcp ? { mcp: codex.mcp } : {}),

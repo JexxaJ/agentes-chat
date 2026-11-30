@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { MachineRequest } from "@agenteschat/adapters";
-import { accountCodeAad, OPENCODE_KEY_PROVIDER } from "@agenteschat/adapters/machine-protocol";
+import { accountCodeAad, OPENCODE_KEY_PROVIDER, parseAccess } from "@agenteschat/adapters/machine-protocol";
 import { sealSecret } from "@agenteschat/adapters/secret-box";
 import { setTool } from "../../runner/access";
 import { AccountManager, accountEnv, opencodeKeyOf } from "../../runner/accounts";
@@ -12,6 +12,7 @@ import { type CodexBrainEvent, CodexThreads } from "../../runner/brain-codex";
 import {
   acpProblem,
   githubConfigDir,
+  lendsComputerProviders,
   OPENCODE_CHAT_PERMISSION,
   OpencodeTurnReader,
   opencodeBridge,
@@ -126,6 +127,20 @@ test("a signed-in provider stays in reach: the turn moves no data home, and the 
   expect(env.XDG_CONFIG_HOME).toBe("/r/cfg");
   // Lending the computer's providers narrows nothing: only the free tier does.
   expect(JSON.parse(opencodeConfig({ profile: "work", providers: { acme: {} } })).enabled_providers).toBeUndefined();
+});
+
+test("the provider switch: off unless the computer lent it, and never for an account or the free tier", () => {
+  expect(lendsComputerProviders({ providers: true })).toBe(true);
+  expect(lendsComputerProviders({})).toBe(false);
+  expect(lendsComputerProviders({ providers: true, freeTier: true })).toBe(false);
+  expect(lendsComputerProviders({ providers: true, account: "acct" })).toBe(false);
+  const lent = parseAccess({
+    folders: [],
+    tools: { claude: true, codex: false, commands: true, opencode: true, opencodeProviders: true },
+  });
+  expect(lent?.tools.opencodeProviders).toBe(true);
+  const kept = parseAccess({ folders: [], tools: { claude: true, codex: false, commands: true } });
+  expect(kept?.tools.opencodeProviders).toBeUndefined();
 });
 
 test("a provider's long list hides no provider after it", () => {

@@ -116,6 +116,12 @@ export const MachineAccess = z
         .boolean()
         .optional()
         .openapi({ description: "OpenCode's CLI (protocol 39, ADR 0132); absent = follows `codex`." }),
+      opencodeProviders: z
+        .boolean()
+        .optional()
+        .openapi({
+          description: "A turn on the computer's own OpenCode may use the providers in its global config; absent = off.",
+        }),
       grok: z
         .boolean()
         .optional()
