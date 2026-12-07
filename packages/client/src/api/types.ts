@@ -1050,6 +1050,8 @@ export interface EndpointModel {
   label?: string;
   /** Absent: unpriced (its calls cost 0, so no budget limits them). */
   prices?: EndpointPrices;
+  /** It reads pictures: a tool result's pictures go to it (ADR 0146 §7). Absent: text only. */
+  images?: true;
   check?: EndpointCheckResult;
 }
 
